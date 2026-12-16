@@ -7,37 +7,88 @@
 ->= Author   : Stefan Blixth                 =<-
 ->= Compiled : 2026-11-24                    =<-
 ->============================================<-
+
+Provider-independent part of page loading: the page store holding the
+sub-pages of the current page, provider selection and helpers shared by the
+providers. The provider-specific parts live in provider_*.c.
 */
 
-#include "main.h"
+/* jsmn's implementation is compiled here; main.h includes it header-only */
 #include "jsmn.h"
+#include "main.h"
+#include "ttxdraw.h"    // ttx_json_unescape()
 
-/* One entry per sub-page found in the "subPages" array of the page JSON */
-struct SubPage
+static const struct Provider *providers[] =
 {
-   UBYTE *gif;          // Decoded GIF image data
-   ULONG gifsize;       // Size of the decoded GIF data
-   char  *imagemap;     // Raw (still escaped) imageMap HTML, NUL-terminated
+   &ProviderSVT, &ProviderNOS, &ProviderYLE,
+   &ProviderORF1, &ProviderORF2, &ProviderORF3, &ProviderORFSport,
+   &ProviderHRT, &ProviderRTVSLO, &ProviderDR,
+   &ProviderARD, &ProviderHRText,
+   &ProviderSRF, &ProviderRTS, &ProviderRSI,
+   &ProviderRUV,
+   NULL,
 };
+static const struct Provider *provider = &ProviderSVT;
 
 static struct SubPage *subpages = NULL;
 static int subpage_count   = 0;
+static int subpage_max     = 0;
 static int subpage_current = -1;
+static BOOL subpage_more   = FALSE;   // The provider has more sub-pages to load
+static int subpage_total   = 0;       // Number of sub-pages if known, else 0
 
-unsigned long decoded_size = 0;
-UBYTE *decdatabuf = NULL;
-char tags = 0;
-char tagdone = 0;
-struct MapData *iMap = NULL;
-WORD xx1=0, yy1=0, xx2=0, yy2=0, ppos=0;
+static unsigned long decoded_size = 0;
+static UBYTE *decdatabuf = NULL;
 
 
-/*=----------------------------- PrepareUrlString() --------------------------*
+/*=----------------------------- SetProvider() -------------------------------*
+ * Selects the provider used by DownloadAndParse() from now on.               *
+ *----------------------------------------------------------------------------*/
+void SetProvider(const struct Provider *p)
+{
+   if (p && p != provider)
+   {
+      FreeSubPages();   // Lets the old provider free its page state
+      provider = p;
+   }
+}
+/*=*/
+
+/*=----------------------------- GetProvider() -------------------------------*
  *                                                                            *
  *----------------------------------------------------------------------------*/
-void PrepareUrlString(char *strurl, char *strloc)
+const struct Provider *GetProvider(void)
 {
-   NewRawDoFmt("https://www.svt.se/text-tv/%s", NULL, strurl, strloc);
+   return provider;
+}
+/*=*/
+
+/*=----------------------------- FindProvider() ------------------------------*
+ * Returns the provider with id 'id' (case doesn't matter), or NULL.          *
+ *----------------------------------------------------------------------------*/
+const struct Provider *FindProvider(const char *id)
+{
+   int i;
+
+   for (i = 0; id && providers[i]; i++)
+   {
+      if (Stricmp((STRPTR)id, (STRPTR)providers[i]->id) == 0)
+         return providers[i];
+   }
+   return NULL;
+}
+/*=*/
+
+/*=----------------------------- GetProviderByIndex() ------------------------*
+ * Returns provider number 'i' (from 0), or NULL after the last one.          *
+ *----------------------------------------------------------------------------*/
+const struct Provider *GetProviderByIndex(int i)
+{
+   int n;
+
+   for (n = 0; providers[n] && n < i; n++);
+
+   return (i >= 0) ? providers[n] : NULL;
 }
 /*=*/
 
@@ -125,11 +176,91 @@ UBYTE *DownloadData(STRPTR url, ULONG *outlen)
 }
 /*=*/
 
-
-/*=----------------------------- jsoneq() ------------------------------------*
- *                                                                            *
+/*=----------------------------- DownloadFile() ------------------------------*
+ * Like DownloadData(), but the buffer is exactly as large as the data, for   *
+ * pictures that are kept in the page store.                                  *
  *----------------------------------------------------------------------------*/
-static int jsoneq(const char *json, jsmntok_t *tok, const char *s)
+UBYTE *DownloadFile(STRPTR url, ULONG *outlen)
+{
+   UBYTE *raw, *buf;
+   ULONG len;
+
+   *outlen = 0;
+
+   if (!(raw = DownloadData(url, &len)))
+      return NULL;
+
+   if ((buf = AllocVec(len, MEMF_ANY)))
+   {
+      CopyMem(raw, buf, len);
+      *outlen = len;
+   }
+
+   FreeVec(raw);
+   return buf;
+}
+/*=*/
+
+/*=----------------------------- DownloadImage() -----------------------------*
+ * DownloadFile() for a picture: returns NULL unless the data is a GIF, PNG   *
+ * or JPEG, so that an error page served in its place is not shown.           *
+ *----------------------------------------------------------------------------*/
+UBYTE *DownloadImage(STRPTR url, ULONG *outlen)
+{
+   UBYTE *buf;
+
+   if (!(buf = DownloadFile(url, outlen)))
+      return NULL;
+
+   if (*outlen >= 4 &&
+       (strncmp((char *)buf, "GIF8", 4) == 0 ||
+        (buf[0] == 0x89 && buf[1] == 'P' && buf[2] == 'N' && buf[3] == 'G') ||
+        (buf[0] == 0xFF && buf[1] == 0xD8)))
+      return buf;
+
+   FreeVec(buf);
+   *outlen = 0;
+   return NULL;
+}
+/*=*/
+
+/*=----------------------------- JsonTokenize() ------------------------------*
+ * Parses 'len' bytes of JSON. Returns the tokens (free with FreeVec()) and   *
+ * their number in *count, or NULL if it isn't a JSON object.                 *
+ *----------------------------------------------------------------------------*/
+jsmntok_t *JsonTokenize(const char *json, ULONG len, int *count)
+{
+   jsmn_parser p;
+   jsmntok_t *t;
+   int r;
+
+   *count = 0;
+
+   // First pass counts the tokens, second pass fills them in
+   jsmn_init(&p);
+   r = jsmn_parse(&p, json, len, NULL, 0);
+
+   if (r <= 0 || !(t = AllocVec(r * sizeof(jsmntok_t), MEMF_ANY)))
+      return NULL;
+
+   jsmn_init(&p);
+   r = jsmn_parse(&p, json, len, t, r);
+
+   if (r <= 0 || t[0].type != JSMN_OBJECT)
+   {
+      FreeVec(t);
+      return NULL;
+   }
+
+   *count = r;
+   return t;
+}
+/*=*/
+
+/*=----------------------------- JsonEq() ------------------------------------*
+ * Returns 0 if token 'tok' is the string 's'.                                *
+ *----------------------------------------------------------------------------*/
+int JsonEq(const char *json, jsmntok_t *tok, const char *s)
 {
    if (tok->type == JSMN_STRING && (int)strlen(s) == tok->end - tok->start && strncmp(json + tok->start, s, tok->end - tok->start) == 0)
    {
@@ -139,10 +270,10 @@ static int jsoneq(const char *json, jsmntok_t *tok, const char *s)
 }
 /*=*/
 
-/*=----------------------------- SkipToken() ---------------------------------*
+/*=----------------------------- JsonSkip() ----------------------------------*
  * Returns the index of the first token after token i and all its children.   *
  *----------------------------------------------------------------------------*/
-static int SkipToken(jsmntok_t *t, int count, int i)
+int JsonSkip(jsmntok_t *t, int count, int i)
 {
    int end = t[i].end;
 
@@ -152,34 +283,142 @@ static int SkipToken(jsmntok_t *t, int count, int i)
 }
 /*=*/
 
-/*=----------------------------- FindJson() ----------------------------------*
- * Locates the JSON embedded in the page's <script type="application/json">  *
- * element. Returns a pointer into 'html' and the length in *jsonlen.         *
+/*=----------------------------- JsonFind() ----------------------------------*
+ * Returns the index of the value of 'key' in the object at token 'obj', or   *
+ * -1 if 'obj' isn't an object or has no such key.                            *
  *----------------------------------------------------------------------------*/
-static char *FindJson(char *html, ULONG *jsonlen)
+int JsonFind(const char *json, jsmntok_t *t, int count, int obj, const char *key)
 {
-   static const char starttag[] = "type=\"application/json\">";
-   char *start, *end;
+   int i, n;
 
-   *jsonlen = 0;
+   if (obj < 0 || obj >= count || t[obj].type != JSMN_OBJECT)
+      return -1;
 
-   if (!(start = strstr(html, starttag)))
+   for (i = obj + 1, n = 0; n < t[obj].size && i + 1 < count; n++, i = JsonSkip(t, count, i + 1))
+   {
+      if (JsonEq(json, &t[i], key) == 0)
+         return i + 1;
+   }
+   return -1;
+}
+/*=*/
+
+/*=----------------------------- JsonString() --------------------------------*
+ * Returns the JSON string token 'tok' unescaped (free with FreeVec()), or    *
+ * NULL if it isn't a string.                                                 *
+ *----------------------------------------------------------------------------*/
+char *JsonString(const char *json, jsmntok_t *tok)
+{
+   char *s;
+
+   if (!tok || tok->type != JSMN_STRING)
       return NULL;
 
-   start += sizeof(starttag) - 1;
+   if ((s = AllocVec(tok->end - tok->start + 1, MEMF_ANY)))
+      ttx_json_unescape(json + tok->start, tok->end - tok->start, s);
 
-   if (!(end = strstr(start, "</script>")))
+   return s;
+}
+/*=*/
+
+/*=----------------------------- DecodeDataUri() -----------------------------*
+ * Decodes the base64 data of the first "data:...;base64,..." in 's' (up to   *
+ * a '"' or the end of 's'). Returns it (free with FreeVec()), or NULL.       *
+ *----------------------------------------------------------------------------*/
+UBYTE *DecodeDataUri(const char *s, ULONG *size)
+{
+   static const char marker[] = "base64,";
+   const char *b64, *b64end;
+   unsigned long len = 0;
+   UBYTE *data;
+
+   *size = 0;
+
+   if (!(b64 = strstr(s, marker)))
       return NULL;
 
-   *jsonlen = end - start;
-   return start;
+   b64 += sizeof(marker) - 1;
+
+   if (!(b64end = strchr(b64, '"')))
+      b64end = b64 + strlen(b64);
+
+   if (b64end == b64 || !(data = base64_decode(b64, b64end - b64, &len)))
+      return NULL;
+
+   *size = len;
+   return data;
+}
+/*=*/
+
+/*=----------------------------- HtmlAttr() ----------------------------------*
+ * Finds attribute 'attr' (e.g. "href=\"") in the tag tag..tagend. Returns    *
+ * its value and length in *len, or NULL.                                     *
+ *----------------------------------------------------------------------------*/
+const char *HtmlAttr(const char *tag, const char *tagend, const char *attr, ULONG *len)
+{
+   ULONG alen = strlen(attr);
+   char quote = strchr(attr, '\'') ? '\'' : '"';   // The value ends with the quote it starts with
+   const char *p, *q;
+
+   for (p = tag; p + alen <= tagend; p++)
+   {
+      if (strncmp(p, attr, alen) == 0)
+      {
+         p += alen;
+         for (q = p; q < tagend && *q != quote; q++);
+         *len = q - p;
+         return p;
+      }
+   }
+   return NULL;
+}
+/*=*/
+
+/*=----------------------------- ParseImageMap() -----------------------------*
+ * Adds the <area href="..." coords="x1,y1,x2,y2"> elements between 'html'    *
+ * and 'end' (NULL: the end of the string) as links of sub-page 'sp'. Only    *
+ * hrefs that start with 'prefix' count; the page number follows it.          *
+ * Returns the number of links added.                                         *
+ *----------------------------------------------------------------------------*/
+int ParseImageMap(struct SubPage *sp, const char *html, const char *end, const char *prefix)
+{
+   const char *p = html, *tagend, *href, *coords;
+   ULONG hlen, clen, plen = strlen(prefix);
+   LONG c[4], page;
+   char *next;
+   int i, n = 0;
+
+   while ((p = strstr(p, "<area")) && (!end || p < end))
+   {
+      if (!(tagend = strchr(p, '>')))
+         break;
+
+      href   = HtmlAttr(p, tagend, "href=\"", &hlen);
+      coords = HtmlAttr(p, tagend, "coords=\"", &clen);
+
+      if (href && coords && hlen > plen && strncmp(href, prefix, plen) == 0)
+      {
+         page = atoi(href + plen);
+
+         for (i = 0, next = (char *)coords; i < 4 && next < coords + clen; i++)
+         {
+            c[i] = strtol(next, &next, 10);   // Skips spaces before the number
+            if (*next == ',') next++;
+         }
+
+         if (i == 4 && page >= 100 && page <= 899 && AddSubPageLink(sp, c[0], c[1], c[2], c[3], page))
+            n++;
+      }
+      p = tagend + 1;
+   }
+   return n;
 }
 /*=*/
 
 /*=----------------------------- CopyString() --------------------------------*
  *                                                                            *
  *----------------------------------------------------------------------------*/
-static char *CopyString(const char *src, ULONG len)
+char *CopyString(const char *src, ULONG len)
 {
    char *dst = AllocVec(len + 1, MEMF_ANY);
 
@@ -192,116 +431,82 @@ static char *CopyString(const char *src, ULONG len)
 }
 /*=*/
 
-/*=----------------------------- AddMapData() --------------------------------*
- *                                                                            *
+/*=----------------------------- AddSubPage() --------------------------------*
+ * Appends a sub-page to the current page. The page store takes over 'data'   *
+ * (allocated with AllocVec()), also when it fails and returns NULL.          *
  *----------------------------------------------------------------------------*/
-void AddMapData(WORD wx1, WORD wy1, WORD wx2, WORD wy2, WORD pos)
+struct SubPage *AddSubPage(UBYTE type, UBYTE *data, ULONG size)
 {
-   MapData *xMap;
+   struct SubPage *sp, *nsp;
+   int nmax;
 
-   if (!(xMap = AllocVec(sizeof(MapData), MEMF_ANY)))
-      return;
+   if (!data)
+      return NULL;
 
-   xMap->x1 = wx1;
-   xMap->y1 = wy1;
-   xMap->x2 = wx2;
-   xMap->y2 = wy2;
-   xMap->pos = pos;
+   if (subpage_count == subpage_max)
+   {
+      nmax = subpage_max ? subpage_max * 2 : 8;
 
-   if (!llAdd(&llData, xMap, LL_LAST))
-      FreeVec(xMap);
+      if (!(nsp = AllocVec(nmax * sizeof(struct SubPage), MEMF_CLEAR)))
+      {
+         FreeVec(data);
+         return NULL;
+      }
+
+      if (subpages)
+      {
+         CopyMem(subpages, nsp, subpage_count * sizeof(struct SubPage));
+         FreeVec(subpages);
+      }
+      subpages    = nsp;
+      subpage_max = nmax;
+   }
+
+   sp = &subpages[subpage_count++];
+   sp->type      = type;
+   sp->data      = data;
+   sp->size      = size;
+   sp->links     = NULL;
+   sp->linkcount = 0;
+   sp->linkmax   = 0;
+
+   return sp;
 }
 /*=*/
 
-/*=----------------------------- ClearMapData() ------------------------------*
- *                                                                            *
+/*=----------------------------- AddSubPageLink() ----------------------------*
+ * Adds a clickable area (pixel coordinates) that opens page 'pos'.           *
  *----------------------------------------------------------------------------*/
-void ClearMapData(void)
+BOOL AddSubPageLink(struct SubPage *sp, WORD x1, WORD y1, WORD x2, WORD y2, WORD pos)
 {
-   int xcnt;
-   MapData *tMap;
+   MapData *nl;
+   int nmax;
 
-   for(xcnt=0; xcnt<llData.len; xcnt++)
+   if (!sp)
+      return FALSE;
+
+   if (sp->linkcount == sp->linkmax)
    {
-      tMap = llGet(&llData, xcnt);
-      FreeVec(tMap);
+      nmax = sp->linkmax ? sp->linkmax * 2 : 16;
+
+      if (!(nl = AllocVec(nmax * sizeof(MapData), MEMF_ANY)))
+         return FALSE;
+
+      if (sp->links)
+      {
+         CopyMem(sp->links, nl, sp->linkcount * sizeof(MapData));
+         FreeVec(sp->links);
+      }
+      sp->links   = nl;
+      sp->linkmax = nmax;
    }
 
-   llClear(&llData);
-}
-/*=*/
-
-/*=----------------------------- Coordinator() -------------------------------*
- *                                                                            *
- *----------------------------------------------------------------------------*/
-void Coordinator(char *inputdata)
-{
-   char *sch, *sptr;
-   unsigned int pos = 0;
-
-   sch = strtok_r(inputdata, ",", &sptr);
-
-   while (sch != NULL)
-   {
-      switch(pos)
-      {
-         case 0 : xx1 = atoi(sch); break;
-         case 1 : yy1 = atoi(sch); break;
-         case 2 : xx2 = atoi(sch); break;
-         case 3 : yy2 = atoi(sch); break;
-         default : break;
-      }
-      pos++;
-      sch = strtok_r(NULL, ",", &sptr);
-   }
-}
-/*=*/
-
-/*=----------------------------- FetchImageMap() -----------------------------*
- *                                                                            *
- *----------------------------------------------------------------------------*/
-BOOL FetchImageMap(char *inputdata, char *coordstag, char *hreftag)
-{
-   char *sch;
-   
-   ClearMapData();
-
-   // Start every map from a clean state, so one malformed area can't
-   // affect the areas (or pages) that follow
-   tags    = MAP_NONE;
-   tagdone = MAP_NONE;
-
-   sch = strtok(inputdata, "\"");
-
-   while (sch != NULL)
-   {
-      if (tags == MAP_CORD)
-      {
-         Coordinator(sch);
-         tagdone |= MAP_CORD;
-         tags = MAP_NONE;
-      }
-      else if (tags == MAP_HREF)
-      {
-         ppos = atoi(sch);
-         tagdone |= MAP_HREF;
-         tags = MAP_NONE;
-      }
-      else   // MAP_NONE
-      {
-         if (strcmp(coordstag, sch) == 0)
-            tags = MAP_CORD;
-         else if (strcmp(hreftag, sch) == 0)
-            tags = MAP_HREF;
-      }
-
-      if (tagdone == MAP_DONE)
-      {
-         AddMapData(xx1, yy1, xx2, yy2, ppos);
-         tagdone = MAP_NONE;
-      }
-      sch = strtok(NULL, "\"");
-   }
+   sp->links[sp->linkcount].x1  = x1;
+   sp->links[sp->linkcount].y1  = y1;
+   sp->links[sp->linkcount].x2  = x2;
+   sp->links[sp->linkcount].y2  = y2;
+   sp->links[sp->linkcount].pos = pos;
+   sp->linkcount++;
 
    return TRUE;
 }
@@ -314,21 +519,88 @@ void FreeSubPages(void)
 {
    int i;
 
+   if (provider->FreePage)
+      provider->FreePage();
+
    if (subpages)
    {
       for (i = 0; i < subpage_count; i++)
       {
-         if (subpages[i].gif)      FreeVec(subpages[i].gif);
-         if (subpages[i].imagemap) FreeVec(subpages[i].imagemap);
+         if (subpages[i].data)  FreeVec(subpages[i].data);
+         if (subpages[i].links) FreeVec(subpages[i].links);
       }
       FreeVec(subpages);
    }
 
    subpages        = NULL;
    subpage_count   = 0;
+   subpage_max     = 0;
    subpage_current = -1;
+   subpage_more    = FALSE;
+   subpage_total   = 0;
    decdatabuf      = NULL;
    decoded_size    = 0;
+}
+/*=*/
+
+/*=----------------------------- SetMoreSubPages() ---------------------------*
+ *                                                                            *
+ *----------------------------------------------------------------------------*/
+void SetMoreSubPages(BOOL more)
+{
+   subpage_more = more;
+}
+/*=*/
+
+/*=----------------------------- SetSubPageTotal() ---------------------------*
+ * For a provider that loads sub-pages one at a time but knows how many       *
+ * there are.                                                                 *
+ *----------------------------------------------------------------------------*/
+void SetSubPageTotal(int total)
+{
+   subpage_total = total;
+}
+/*=*/
+
+/*=----------------------------- GetSubPageTotal() ---------------------------*
+ * Returns the number of sub-pages, loaded or not, if known; otherwise the    *
+ * number loaded so far.                                                      *
+ *----------------------------------------------------------------------------*/
+int GetSubPageTotal(void)
+{
+   return subpage_total > subpage_count ? subpage_total : subpage_count;
+}
+/*=*/
+
+/*=----------------------------- IsSubPageTotalKnown() -----------------------*
+ *                                                                            *
+ *----------------------------------------------------------------------------*/
+BOOL IsSubPageTotalKnown(void)
+{
+   return subpage_total > 0 || !HasMoreSubPages();
+}
+/*=*/
+
+/*=----------------------------- HasMoreSubPages() ---------------------------*
+ * TRUE if the current page has sub-pages that haven't been loaded yet.       *
+ *----------------------------------------------------------------------------*/
+BOOL HasMoreSubPages(void)
+{
+   return subpage_more && provider->LoadNextSubPage;
+}
+/*=*/
+
+/*=----------------------------- LoadMoreSubPages() --------------------------*
+ * Loads the next not yet loaded sub-page. Returns TRUE if one was added.     *
+ *----------------------------------------------------------------------------*/
+BOOL LoadMoreSubPages(void)
+{
+   int count = subpage_count;
+
+   if (!HasMoreSubPages())
+      return FALSE;
+
+   return provider->LoadNextSubPage() && subpage_count > count;
 }
 /*=*/
 
@@ -350,162 +622,89 @@ int GetCurrentSubPage(void)
 }
 /*=*/
 
+/*=----------------------------- GetSubPage() --------------------------------*
+ * Returns sub-page 'idx' of the current page, or NULL.                       *
+ *----------------------------------------------------------------------------*/
+const struct SubPage *GetSubPage(int idx)
+{
+   if (idx < 0 || idx >= subpage_count)
+      return NULL;
+
+   return &subpages[idx];
+}
+/*=*/
+
 /*=----------------------------- SelectSubPage() -----------------------------*
- * Makes sub-page 'idx' current: its image becomes the decode buffer and its  *
- * image map the clickable link list. An invalid index clears both.           *
+ * Makes sub-page 'idx' current: its links become the clickable ones (see     *
+ * FindSubPageLink()) and an encoded image becomes the decode buffer. An      *
+ * invalid index clears both.                                                 *
  *----------------------------------------------------------------------------*/
 BOOL SelectSubPage(int idx)
 {
-   char *tmp;
+   struct SubPage *sp;
 
-   ClearMapData();
+   decdatabuf   = NULL;
+   decoded_size = 0;
 
    if (idx < 0 || idx >= subpage_count)
    {
       subpage_current = -1;
-      decdatabuf      = NULL;
-      decoded_size    = 0;
       return FALSE;
    }
 
    subpage_current = idx;
-   decdatabuf      = subpages[idx].gif;
-   decoded_size    = subpages[idx].gifsize;
+   sp = &subpages[idx];
 
-   // FetchImageMap() tokenizes in place, so work on a copy
-   if (subpages[idx].imagemap && (tmp = CopyString(subpages[idx].imagemap, strlen(subpages[idx].imagemap))))
+   if (sp->type == SUBPAGE_IMAGE)
    {
-      FetchImageMap(tmp, " COORDS=\\", " HREF=\\");
-      FreeVec(tmp);
+      decdatabuf   = sp->data;
+      decoded_size = sp->size;
    }
 
    return TRUE;
 }
 /*=*/
 
-/*=----------------------------- ParseSubPages() -----------------------------*
- *                                                                            *
+/*=----------------------------- FindSubPageLink() ---------------------------*
+ * Returns the page that the current sub-page links to at pixel (x, y), in    *
+ * the page's own (unscaled) pixels, or 0 if there is no link there.          *
  *----------------------------------------------------------------------------*/
-static BOOL ParseSubPages(const char *json, jsmntok_t *t, int r)
+WORD FindSubPageLink(LONG x, LONG y)
 {
-   int i, j, k, n, s, objend;
-   struct SubPage *sp;
+   const struct SubPage *sp;
+   int i;
 
-   // Find the "subPages" array
-   for (i = 1; i + 1 < r; i++)
+   if (subpage_current < 0 || subpage_current >= subpage_count)
+      return 0;
+
+   sp = &subpages[subpage_current];
+
+   for (i = 0; i < sp->linkcount; i++)
    {
-      if (jsoneq(json, &t[i], "subPages") == 0 && t[i + 1].type == JSMN_ARRAY)
-         break;
+      if (x >= sp->links[i].x1 && x <= sp->links[i].x2 && y >= sp->links[i].y1 && y <= sp->links[i].y2)
+         return sp->links[i].pos;
    }
 
-   if (i + 1 >= r)
-      return TRUE;   // No sub-pages, i.e. the page doesn't exist
-
-   n = t[i + 1].size;
-
-   if (n <= 0)
-      return TRUE;
-
-   if (!(subpages = AllocVec(n * sizeof(struct SubPage), MEMF_CLEAR)))
-      return FALSE;
-
-   k = i + 2;   // First element of the array
-
-   for (s = 0; s < n && k < r; s++)
-   {
-      objend = SkipToken(t, r, k);
-
-      if (t[k].type == JSMN_OBJECT)
-      {
-         sp = &subpages[subpage_count];
-
-         for (j = k + 1; j + 1 < objend; j++)
-         {
-            if (jsoneq(json, &t[j], "gifAsBase64") == 0 && t[j + 1].type == JSMN_STRING && !sp->gif)
-            {
-               unsigned long gifsize = 0;
-
-               sp->gif     = base64_decode(json + t[j + 1].start, t[j + 1].end - t[j + 1].start, &gifsize);
-               sp->gifsize = gifsize;
-               j++;
-            }
-            else if (jsoneq(json, &t[j], "imageMap") == 0 && t[j + 1].type == JSMN_STRING && !sp->imagemap)
-            {
-               sp->imagemap = CopyString(json + t[j + 1].start, t[j + 1].end - t[j + 1].start);
-               j++;
-            }
-         }
-
-         if (sp->gif)
-            subpage_count++;
-         else if (sp->imagemap)
-         {
-            FreeVec(sp->imagemap);
-            sp->imagemap = NULL;
-         }
-      }
-
-      k = objend;
-   }
-
-   return TRUE;
+   return 0;
 }
 /*=*/
 
 /*=----------------------------- DownloadAndParse() --------------------------*
- * Downloads page 'searchstring' and extracts all of its sub-pages.          *
+ * Loads page 'searchstring' with the current provider.                       *
  * Returns FALSE (and sets the status text) if the page couldn't be fetched   *
  * or parsed. On success GetSubPageCount() tells how many sub-pages were      *
  * found, 0 meaning that the page doesn't exist. No sub-page is selected.     *
  *----------------------------------------------------------------------------*/
 BOOL DownloadAndParse(char *searchstring)
 {
-   jsmn_parser p;
-   jsmntok_t *t = NULL;
-   char urlstr[500];
-   UBYTE *rawbuf;
-   ULONG rawlen, jsonlen;
-   char *json;
-   int r;
-   BOOL ok = FALSE;
+   BOOL ok;
 
    FreeSubPages();
-   ClearMapData();
 
-   PrepareUrlString(urlstr, searchstring);
-
-   if (!(rawbuf = DownloadData(urlstr, &rawlen)))
-   {
-      SetGaugeStatus("Error fetching data...");
-      return FALSE;
-   }
-
-   if ((json = FindJson((char *)rawbuf, &jsonlen)))
-   {
-      // First pass counts the tokens, second pass fills them in
-      jsmn_init(&p);
-      r = jsmn_parse(&p, json, jsonlen, NULL, 0);
-
-      if (r > 0 && (t = AllocVec(r * sizeof(jsmntok_t), MEMF_ANY)))
-      {
-         jsmn_init(&p);
-         r = jsmn_parse(&p, json, jsonlen, t, r);
-
-         if (r > 0 && t[0].type == JSMN_OBJECT)
-            ok = ParseSubPages(json, t, r);
-
-         FreeVec(t);
-      }
-   }
-
-   base64_cleanup();
-   FreeVec(rawbuf);
+   ok = provider->LoadPage(searchstring);
 
    if (!ok)
-   {
       FreeSubPages();
-      SetGaugeStatus("Failed to parse JSON data...");
-   }
 
    return ok;
 }

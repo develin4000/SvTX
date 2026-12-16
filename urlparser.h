@@ -12,11 +12,6 @@
 #ifndef __URLPARSER_H__
 #define __URLPARSER_H__
 
-#define MAP_NONE 0
-#define MAP_CORD 1
-#define MAP_HREF 2
-#define MAP_DONE 3
-
 #define URL_INITIAL_SIZE  262144    // Download buffer grows from this size...
 #define URL_MAX_SIZE      4194304   // ...up to this size
 #define CHUNK_SIZE        102400
@@ -25,10 +20,15 @@
 unsigned long GetDecodedSize(void);
 UBYTE *GetDecDatabuf(void);
 BOOL DownloadAndParse(char *);
-void ClearMapData(void);
+WORD FindSubPageLink(LONG x, LONG y);
 void FreeSubPages(void);
 BOOL SelectSubPage(int);
 int GetSubPageCount(void);
 int GetCurrentSubPage(void);
+const struct SubPage *GetSubPage(int);
+BOOL HasMoreSubPages(void);
+int GetSubPageTotal(void);
+BOOL IsSubPageTotalKnown(void);
+BOOL LoadMoreSubPages(void);
 
 #endif // __URLPARSER_H__

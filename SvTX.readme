@@ -1,0 +1,65 @@
+Short:        Teletext viewer for 16 European TV services
+Author:       Stefan Blixth (stefan -at- onyxsoft -dot- se)
+Uploader:     Stefan Blixth (stefan -at- onyxsoft -dot- se)
+Type:         comm/misc
+Version:      1.1
+Architecture: ppc-morphos
+Requires:     MorphOS 3.x, an internet connection
+
+
+SvTX is a MUI-based Teletext viewer for MorphOS. It fetches the Teletext
+pages from the TV companies' web sites and shows them in a window, just as
+they look on the TV. Click on a page number to go there.
+
+It started out as a viewer for the Swedish SVT Text only (hence the name),
+but it now knows sixteen services in ten countries :
+
+ SVT Text (Sweden), NOS Teletekst (the Netherlands), Yle Teksti-TV
+ (Finland), ARD Text and hr-text (Germany), ORF 1, ORF 2, ORF III and
+ ORF SPORT+ (Austria), HRT Teletekst (Croatia), RTV SLO Teletekst
+ (Slovenia), DR Tekst-TV (Denmark), SRF Teletext, RTS Teletexte and
+ RSI Televideo (Switzerland) and RUV Textavarp (Iceland).
+
+
+
+What's new (v1.1) :
+
+ * Fifteen new Teletext services, see above.
+ * New cycle gadget to select the service. The last one used is
+   remembered.
+ * New Shell argument PROVIDER to start with a given service, for example
+   "SvTX PROVIDER=NOS".
+ * The status bar and the index speak the language of the service.
+ * The window can be resized freely; the page keeps its shape and the
+   links keep working.
+ * New cycle gadget to give the page 100%, 200% or 300%. The choice is
+   remembered.
+ * Sub-pages: SvTX shows how many there are, and fetches them when you
+   ask for them on the services that send them one at a time.
+ * The window takes the page size of each service.
+ * The Help key opens the new AmigaGuide documentation, at the part about
+   the gadget under the mouse.
+ * The program's icon is shown when SvTX is iconified.
+ * The arrow buttons use MUI's own arrow images.
+ * Fixed: the previous page button was always disabled.
+
+
+Requirements :
+
+ * MorphOS 3.x or higher
+ * An internet connection
+ * GIF and PNG datatypes (included in MorphOS)
+ * TrueColour / 24Bit graphics recommended
+
+
+Installation :
+
+ Copy the SvTX drawer to wherever you want it and double-click the SvTX
+ icon. No other files, libraries or assigns are needed.
+
+
+---
+
+For more quality software for MorphOS and AmigaOS check out :
+
+http://www.onyxsoft.se/

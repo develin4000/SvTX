@@ -39,7 +39,7 @@ OBJS_MOS_DB			= $(APPNAME)_morphos_db.o
 #
 # Source & include files
 #
-SOURCE_APP			= main.c LinkedList.c rendermcc.c urlparser.c base64.c
+SOURCE_APP			= main.c rendermcc.c urlparser.c provider_svt.c provider_nos.c provider_yle.c provider_orf.c provider_hrt.c provider_rtvslo.c provider_dr.c provider_ard.c provider_hrtext.c provider_srg.c provider_ruv.c ttxdraw.c lang.c base64.c
 
 .PHONY:	clean usage
 

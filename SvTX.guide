@@ -1,0 +1,604 @@
+@DATABASE "SvTX.guide"
+@(c) "2022-2026 Stefan Blixth, OnyxSoft"
+@$VER: "SvTX 1.1 (14-12-26) by Stefan Blixth, OnyxSoft"
+@INDEX "Index"
+@NODE "Main" "SvTX - Documentation"
+@NEXT "intro"
+
+ @{b}SvTX 1.1@{ub} - © 2022-2026 Stefan Blixth, OnyxSoft
+
+ - User Documentation -
+
+ @{" Introduction " LINK "intro"   } - What is SvTX ?
+ @{" Requirements " LINK "req"     } - What does it need to run ?
+ @{" Installation " LINK "install" } - How to install it.
+
+ @{" Usage        " LINK "usage"   } - How to use SvTX.
+       |
+       +-------- - @{" Main Window  " LINK "usage-main"      }
+       +-------- - @{" Services     " LINK "usage-providers" }
+       +-------- - @{" Sub-pages    " LINK "usage-subpages"  }
+       +-------- - @{" Scaling      " LINK "usage-scale"     }
+       +-------- - @{" CLI / Shell  " LINK "usage-shell"     }
+       +-------- - @{" Settings     " LINK "usage-settings"  }
+
+ @{" FAQ          " LINK "faq"     } - Frequently Asked Questions.
+
+ @{" What's new ? " LINK "news"    } - What is new in this version?
+ @{" History      " LINK "history" } - The history of this program.
+ @{" Future       " LINK "future"  } - What can we see in the crystal-ball?
+ @{" Copyrights   " LINK "copy"    } - Legal mumbo-jumbo..
+
+ @{" Author       " LINK "author"  } - Person behind this program.
+ @{" Thanks to..  " LINK "thanks"  } - My best regards to..
+
+ @{" Donations    " LINK "donate"  } - Show your support for OnyxSoft
+
+@ENDNODE
+
+@NODE "intro" "SvTX - Introduction"
+@PREV "main"
+@NEXT "req"
+
+ @{b}@{u}Introduction@{uu}@{ub}
+
+ SvTX is a little Teletext viewer for MorphOS.
+
+ Teletext (Text-TV) has been around since the 1970s, and many European
+ broadcasters still run their Teletext service today, both on TV and on the
+ web. SvTX fetches the pages from the broadcasters' web services and shows
+ them in a MUI window, just as they look on the TV.
+
+ It started out as a viewer for the Swedish SVT Text only (hence the name),
+ but it now knows sixteen services in ten countries, see
+ @{"Services" LINK "usage-providers"}.
+
+ @{b}Features :@{ub}
+
+ · Sixteen Teletext services: Sweden, the Netherlands, Finland, Germany
+   (ARD and hr), Austria (four channels), Croatia, Slovenia, Denmark,
+   Switzerland (SRF, RTS and RSI) and Iceland.
+ · Click on a page number on the page to go there.
+ · Sub-pages, fetched when you ask for them.
+ · An index of the most used pages of each service.
+ · The program speaks the language of the selected service.
+ · A freely resizable window, with sharp 100%, 200% and 300% sizes,
+   blocky like on a real TV.
+ · The last used service and scale are remembered.
+
+@ENDNODE
+
+@NODE "req" "SvTX - Requirements"
+@PREV "intro"
+@NEXT "install"
+
+ @{b}@{u}Requirements@{uu}@{ub}
+
+ This program needs the following to run :
+
+ · MorphOS 3.x or higher
+ · An internet connection
+ · GIF and PNG datatypes (included in MorphOS)
+ · TrueColour / 24Bit graphics recommended
+
+@ENDNODE
+
+@NODE "install" "SvTX - Installation"
+@PREV "req"
+@NEXT "usage"
+
+ @{b}@{u}Installation@{uu}@{ub}
+
+ There is no installer. Just copy the SvTX drawer to wherever you want it,
+ for example @{b}Work:Internet/@{ub}, and double-click the SvTX icon.
+
+ SvTX doesn't need any other files, libraries or assigns. To remove it,
+ simply delete the drawer, and if you want, the two environment variables
+ described in @{"Settings" LINK "usage-settings"}.
+
+@ENDNODE
+
+@NODE "usage" "SvTX - Usage"
+@PREV "install"
+@NEXT "usage-main"
+
+ @{b}@{u}Usage@{uu}@{ub}
+
+ Start SvTX from its icon or from the Shell. It opens on page 100 of the
+ service you used last time (SVT Text the first time).
+
+ Read more about it here :
+
+ @{" Main Window  " LINK "usage-main"      } - The gadgets of the window.
+ @{" Services     " LINK "usage-providers" } - The Teletext services.
+ @{" Sub-pages    " LINK "usage-subpages"  } - Pages with more than one part.
+ @{" Scaling      " LINK "usage-scale"     } - 100%, 200% and 300%.
+ @{" CLI / Shell  " LINK "usage-shell"     } - Starting from the Shell.
+ @{" Settings     " LINK "usage-settings"  } - What SvTX remembers.
+
+@ENDNODE
+
+@NODE "usage-main" "SvTX - Main Window"
+@PREV "usage"
+@NEXT "usage-providers"
+
+ @{b}· Main window :@{ub}
+
+   The window consists of a row of gadgets at the top, the Teletext page
+   below it, and a status bar at the bottom. The window title shows the
+   service you are reading.
+
+   Press the @{b}Help@{ub} key to open this guide. With the mouse over the
+   service, scale or sub-page gadgets, it opens at the part about them.
+
+
+ @{b}· Service :@{ub}
+
+   The first cycle gadget selects the Teletext service. When you pick
+   another one, SvTX switches to that service's page 100, its index and its
+   language. The window changes size if the new service's pages have another
+   size. See @{"Services" LINK "usage-providers"}.
+
+
+ @{b}· Index :@{ub}
+
+   The second cycle gadget lists the most used pages of the service, such
+   as news, sport and weather. Pick one to go there.
+
+
+ @{b}· Scale :@{ub}
+
+   Gives the page 100%, 200% or 300%, and shows its size. See
+   @{"Scaling" LINK "usage-scale"}.
+
+
+ @{b}· Sub-pages ( <  1/3  > ) :@{ub}
+
+   Shows which sub-page you are reading and how many there are. Use the
+   arrows to go back and forth. See @{"Sub-pages" LINK "usage-subpages"}.
+
+
+ @{b}· Page ( <  100  > ) :@{ub}
+
+   Type a page number (100-899) and press Return to go there. The arrows
+   go to the previous and the next page; the left arrow is disabled on
+   page 100 and the right arrow on page 899.
+
+
+ @{b}· The page :@{ub}
+
+   Most page numbers on a page (and on some services other things too) are
+   links: click on them to go to that page.
+
+
+ @{b}· Status bar :@{ub}
+
+   Shows the page and sub-page you are reading, what SvTX is doing right
+   now, or what went wrong.
+
+@ENDNODE
+
+@NODE "usage-providers" "SvTX - Services"
+@PREV "usage-main"
+@NEXT "usage-subpages"
+
+ @{b}@{u}Services@{uu}@{ub}
+
+ SvTX knows the following Teletext services. The ID is used with the
+ @{"PROVIDER" LINK "usage-shell"} argument in the Shell.
+
+ @{b}ID        Service               Country      Page size@{ub}
+ SVT       SVT Text              Sweden       520 x 400
+ NOS       NOS Teletekst         Netherlands  520 x 400
+ YLE       Yle Teksti-TV         Finland      720 x 432
+ ORF1      ORF 1 Teletext        Austria      720 x 432
+ ORF2      ORF 2 Teletext        Austria      720 x 432
+ ORF3      ORF III Teletext      Austria      720 x 432
+ ORFSPORT  ORF SPORT+ Teletext   Austria      720 x 432
+ HRT       HRT Teletekst         Croatia      520 x 400
+ RTVSLO    RTV SLO Teletekst     Slovenia     480 x 336
+ DR        DR Tekst-TV           Denmark      320 x 375
+ ARD       ARD Text              Germany      520 x 400
+ HRTEXT    hr-text               Germany      520 x 400
+ SRF       SRF Teletext          Switzerland  640 x 460
+ RTS       RTS Télétexte         Switzerland  640 x 460
+ RSI       RSI Televideo         Switzerland  640 x 460
+ RUV       RÚV Textavarp          Iceland      520 x 400
+
+ The status bar and the index gadget speak the language of the service:
+ Swedish, Dutch, Finnish, German, Croatian, Slovenian, Danish, French,
+ Italian or Icelandic.
+
+ The Swiss services show the pages of SRF 1, RTS 1 and RSI LA 1. The
+ other Swiss channels (SRF zwei, SRF info, RTS 2 and RSI LA 2) have the
+ same pages, apart from what is on air now.
+
+ The pages come from the services' own web sites, as pictures or (NOS,
+ ARD, hr-text and RÚV) as text that SvTX draws itself. SvTX can only
+ show what the services publish, and a service may change or close its
+ web site at any time.
+
+@ENDNODE
+
+@NODE "usage-subpages" "SvTX - Sub-pages"
+@PREV "usage-providers"
+@NEXT "usage-scale"
+
+ @{b}@{u}Sub-pages@{uu}@{ub}
+
+ Many Teletext pages have several sub-pages, which a TV shows one after
+ another. In SvTX you go through them with the left and right arrows next
+ to the sub-page counter.
+
+ SVT and Yle send all sub-pages at once. The other services send them one
+ at a time, so SvTX only fetches a sub-page when you press the right arrow.
+ RÚV doesn't say how many sub-pages a page has, so SvTX fetches the next
+ one in advance, just to know whether there is one.
+
+ · @{b}1/3@{ub}  means sub-page 1 of 3.
+ · @{b}1/1+@{ub} means sub-page 1, and there are more, but the service
+   doesn't say how many (NOS, HRT, DR and RÚV). Press the right arrow
+   to fetch the next one.
+
+@ENDNODE
+
+@NODE "usage-scale" "SvTX - Scaling"
+@PREV "usage-subpages"
+@NEXT "usage-shell"
+
+ @{b}@{u}Scaling@{uu}@{ub}
+
+ The window can be resized freely, down to the page at 100%. The page is
+ shown as large as fits, with its shape kept, and centred on black. The
+ page links work at every size.
+
+ At 200% and 300% each pixel becomes a 2x2 or 3x3 block, so the page is
+ perfectly sharp, just like on a TV. At sizes in between, only the pixels
+ on the edges of letters and graphics are mixed, so the text stays sharp
+ and even.
+
+ @{b}· Scale gadget :@{ub}
+
+   Shows the size of the page. Pick @{b}100%@{ub}, @{b}200%@{ub} or
+   @{b}300%@{ub} to give the window exactly that size. After you have
+   resized the window yourself, the gadget shows the size you have, for
+   example @{b}240%@{ub}.
+
+   If the window wouldn't fit on your screen at the size you pick, SvTX
+   uses the largest one that fits. The large services (Yle, ORF, SRF, RTS
+   and RSI) are 1920 to 2160 pixels wide and 1296 to 1380 pixels high at
+   300%, so on a 1920 x 1080 screen you get 200%.
+
+ @{b}· Window size :@{ub}
+
+   MUI remembers the size and position of the window, like it does for
+   other MUI programs (see your MUI settings). A new window gets the size
+   you last picked in the scale gadget. When you switch service, the window
+   keeps its size and the new page is fitted into it.
+
+@ENDNODE
+
+@NODE "usage-shell" "SvTX - CLI / Shell"
+@PREV "usage-scale"
+@NEXT "usage-settings"
+
+ @{b}@{u}CLI / Shell@{uu}@{ub}
+
+ Template : @{b}SvTX PROVIDER/K@{ub}
+
+ @{b}PROVIDER=<id>@{ub}
+
+   Starts SvTX with the given Teletext service, for example :
+
+   @{b}SvTX PROVIDER=NOS@{ub}
+
+   The IDs are listed in @{"Services" LINK "usage-providers"}; upper or
+   lower case doesn't matter. An unknown ID gives a list of the valid
+   ones.
+
+   This only applies to this run: the service you start with next time is
+   still the last one you picked in the window. Without PROVIDER, SvTX
+   starts with that one.
+
+@ENDNODE
+
+@NODE "usage-settings" "SvTX - Settings"
+@PREV "usage-shell"
+@NEXT "faq"
+
+ @{b}@{u}Settings@{uu}@{ub}
+
+ SvTX has no settings window. It remembers the last service and scale you
+ picked in two environment variables, which are saved in both
+ @{b}ENV:@{ub} and @{b}ENVARC:@{ub} as soon as you change them :
+
+ @{b}SvTX.provider@{ub} - The ID of the service, see @{"Services" LINK "usage-providers"}.
+ @{b}SvTX.scale@{ub}    - The size last picked in the scale gadget: 1, 2 or 3
+                 (100%, 200% or 300%), used for a new window.
+
+ You can look at them, or change them, from the Shell :
+
+   @{b}GetEnv SvTX.provider@{ub}
+   @{b}SetEnv SAVE SvTX.provider DR@{ub}
+
+ To go back to the defaults (SVT Text at 100%) :
+
+   @{b}UnSetEnv SAVE SvTX.provider@{ub}
+   @{b}UnSetEnv SAVE SvTX.scale@{ub}
+
+@ENDNODE
+
+@NODE "faq" "SvTX - FAQ"
+@PREV "usage-settings"
+@NEXT "news"
+
+ @{b}@{u}Frequently Asked Questions@{uu}@{ub}
+
+
+ @{b}Q: The status bar says the page could not be loaded?@{ub}
+
+ A: That page doesn't exist on the service right now. Teletext pages come
+    and go; try the index or page 100.
+
+
+ @{b}Q: The status bar says there was an error fetching the data?@{ub}
+
+ A: SvTX couldn't reach the service. Check your internet connection and
+    try again. Some services (DR in particular) now and then can't deliver
+    a page for a moment while they update it; SvTX tries once more by
+    itself, but if it still fails, just try again.
+
+
+ @{b}Q: I picked 300% but I got 200%?@{ub}
+
+ A: The window wouldn't fit on your screen at 300%. See
+    @{"Scaling" LINK "usage-scale"}.
+
+
+ @{b}Q: Why only SRF 1, RTS 1 and RSI LA 1 of the Swiss channels?@{ub}
+
+ A: The other Swiss channels (SRF zwei, SRF info, RTS 2 and RSI LA 2) have
+    the same Teletext pages, apart from what is on air on the channel
+    right now.
+
+
+ @{b}Q: Some Croatian and Slovenian letters are missing in the texts?@{ub}
+
+ A: SvTX's own texts use the Latin-1 character set, which doesn't have
+    the letters c, s and z with a hacek. They are written without it in the
+    status bar and the index. The Teletext pages themselves are pictures
+    and show all letters.
+
+
+ @{b}Q: Why isn't my country's Teletext included?@{ub}
+
+ A: Many broadcasters don't have a web service that a program like SvTX can
+    use, or don't have Teletext on the web at all any more. Some, like the
+    Czech Television and the Hungarian teletext.hu, only allow web browsers.
+    If you know of a service, please tell the @{"author" LINK "author"}.
+
+@ENDNODE
+
+@NODE "news" "SvTX - What's new?"
+@PREV "faq"
+@NEXT "history"
+
+ @{b}@{u}What's new?@{uu}@{ub}
+
+ SvTX 1.1 is no longer for Swedish Teletext only: it now reads sixteen
+ Teletext services in ten countries, speaks their languages and can
+ enlarge the page to 200% or 300%.
+
+ See the @{"History" LINK "history"} for the full list.
+
+@ENDNODE
+
+@NODE "history" "SvTX - History"
+@PREV "news"
+@NEXT "future"
+
+ @{b}@{u}History@{uu}@{ub}
+
+
+ 14-Dec-2026 - Second public release (1.1)
+
+ * New Teletext services: NOS Teletekst (the Netherlands), Yle Teksti-TV
+   (Finland), ORF 1, ORF 2, ORF III and ORF SPORT+ (Austria), HRT
+   Teletekst (Croatia), RTV SLO Teletekst (Slovenia), DR Tekst-TV
+   (Denmark), ARD Text and hr-text (Germany), SRF Teletext, RTS
+   Télétexte and RSI Televideo (Switzerland) and RÚV Textavarp
+   (Iceland).
+ * New cycle gadget to select the service. The last one used is
+   remembered.
+ * New Shell argument PROVIDER to start with a given service.
+ * The status bar and the index speak the language of the service.
+ * The window can be resized freely; the page keeps its shape and the
+   links keep working.
+ * New cycle gadget to give the page 100%, 200% or 300%. The choice is
+   remembered.
+ * Sub-pages: SvTX shows how many there are, and fetches them when you
+   ask for them on the services that send them one at a time.
+ * The window takes the page size of each service.
+ * The Help key opens this guide, at the part about the gadget under the
+   mouse.
+ * The program's icon is shown when SvTX is iconified.
+ * Fixed: the previous page button was always disabled.
+ * The arrow buttons use MUI's own arrow images.
+
+
+ 24-Nov-2026 - Update
+
+ * Sub-pages.
+ * Cleanup.
+
+
+ 16-Jun-2022 - First public release (1.0)
+
+ * SVT Text viewer with clickable page links and an index.
+
+@ENDNODE
+
+@NODE "future" "SvTX - Future"
+@PREV "history"
+@NEXT "copy"
+
+ @{b}@{u}Future@{uu}@{ub}
+
+ Some ideas for coming versions :
+
+ · More Teletext services, for example the other Swiss channels (SRF
+   zwei, SRF info, RTS 2 and RSI LA 2), or CT Teletext (Czech Republic)
+   if MorphOS gets WebP pictures.
+ · Translated menus and About window.
+ · Automatic reload of the page, and of rolling sub-pages.
+
+@ENDNODE
+
+@NODE "copy" "SvTX - Copyright & Disclaimer"
+@PREV "future"
+@NEXT "author"
+
+ @{b}@{u}Copyright and Disclaimer@{uu}@{ub}
+
+ SvTX is totally free (FreeWare) but @{"donations" LINK "donate"} are
+ always welcome. If you like the program the @{"author" LINK "author"} would be
+ very glad if you would send him an e-mail or a postcard to tell him so... ;-)
+
+ Permission is granted to make and distribute verbatim copies of this program
+ provided the copyright notice and this permission notice are preserved on all
+ copies.
+
+ No guarantee of any kind is given that the programs described in this document
+ are 100% reliable. You are using this material at your own risk. The author
+ cannot be held responsible for any damage that is caused by using this program.
+
+ This package is freely distributable, but copyrights still apply. This means
+ that you can copy it freely as long as you don't ask for more than a nominal
+ copying fee.
+
+ Permission is granted to include this package in Public-Domain collections,
+ Aminet (CD's) etc., etc.. The package may be uploaded to Bulletin-Board-Systems
+ or FTP servers.
+
+ The Teletext pages are the property of the broadcasters. SvTX only shows
+ them, as they are published on the broadcasters' web sites.
+
+ SvTX uses the following third-party works :
+
+ · @{b}jsmn@{ub} JSON parser, © 2010 Serge Zaitsev, MIT license.
+ · The Teletext font is made from @{b}DejaVu Sans Mono Bold@{ub}
+   (Bitstream Vera / DejaVu fonts license).
+
+@ENDNODE
+
+@NODE "author" "SvTX - About the author"
+@PREV "copy"
+@NEXT "thanks"
+
+ @{b}@{u}About the author@{uu}@{ub}
+
+ My name is Stefan Blixth, and I'm a programmer/electrical engineer from
+ Karlstad, Sweden.
+
+ If you would like to contact me about this program (or any other program I've
+ done), the best way is to do so by e-mail. So, if you have any comments, found
+ any bugs, or have a complaint, don't hesitate to use one of the following
+ addresses :
+
+ Personal e-mail : @{b}stefan@onyxsoft.se@{ub}
+
+ You can also catch me on MorphOS-Discord server :
+ @{b}https://discord.com/invite/B8dT7z8JJD@{ub}
+ There you will find me using the nickname: "Develin4k"
+
+ If you would like to send me a postcard, my address is :
+
+ @{b}Stefan Blixth
+ Spånga 433
+ 655 94 Karlstad
+ Sweden@{ub}
+
+ If you are interested in more programs by me and/or the rest of the team.
+ You can find the complete OnyxSoft software library at the following URL :
+
+ @{b}www.onyxsoft.se@{ub}
+
+ ...And my open source projects are on the following page :
+ @{b}github.com/develin4000@{ub}
+
+@ENDNODE
+
+@NODE "thanks" "SvTX - Thanks to.."
+@PREV "author"
+@NEXT "donate"
+
+ @{b}@{u}Thanks to@{uu}@{ub}
+
+ I'd like to thank the following people/groups for making it possible for me to
+ create this program.
+
+ @{b}MorphOS Team@{ub}
+ For creating the best system there is, I love it!
+
+ @{b}Stefan Stuntz@{ub}
+ For the superb Magic User Interface (MUI).
+
+ @{b}Serge Zaitsev@{ub}
+ For the jsmn JSON parser.
+
+ @{b}SVT, NOS, Yle, ORF, HRT, RTV SLO, DR, ARD, hr, SRG SSR and RÚV@{ub}
+ For keeping Teletext alive, and on the web.
+
+@ENDNODE
+
+@NODE "donate" "SvTX - Donations"
+@PREV "thanks"
+
+ @{b}@{u}Donations are welcome@{uu}@{ub}
+
+ We at OnyxSoft have been releasing freeware applications since 1995 and are
+ still going strong with the greatest enthusiasm, and ambitions for the future
+ of the Amiga-like platform(s).
+
+ This is of course something we would like to continue to do in the future.
+ All our titles are totally free of charge without any crippled functions, etc..
+
+ We have now established a PayPal account, as many users asked us how they could
+ donate money to us (to motivate us even more, and keep our software releases
+ "flowing").
+
+ To send us donations, please use the following e-mail:
+
+ @{b}donate@onyxsoft.se@{ub}
+
+
+ Thank you for your support!
+
+
+@ENDNODE
+
+@NODE "Index" "Index of this documentation"
+
+ @{b}@{u}Index (A-Z)@{uu}@{ub}
+
+ @{" Author               " LINK "author"          }
+ @{" Copyright            " LINK "copy"            }
+ @{" Donations            " LINK "donate"          }
+ @{" FAQ                  " LINK "faq"             }
+ @{" Features             " LINK "intro"           }
+ @{" Future               " LINK "future"          }
+ @{" History              " LINK "history"         }
+ @{" Installation         " LINK "install"         }
+ @{" Introduction         " LINK "intro"           }
+ @{" Main-page            " LINK "main"            }
+ @{" Requirements         " LINK "req"             }
+ @{" Thanks to..          " LINK "thanks"          }
+ @{" Usage                " LINK "usage"           }
+ @{" Usage - Main Window  " LINK "usage-main"      }
+ @{" Usage - Services     " LINK "usage-providers" }
+ @{" Usage - Sub-pages    " LINK "usage-subpages"  }
+ @{" Usage - Scaling      " LINK "usage-scale"     }
+ @{" Usage - CLI / Shell  " LINK "usage-shell"     }
+ @{" Usage - Settings     " LINK "usage-settings"  }
+ @{" What's new ?         " LINK "news"            }
+@ENDNODE
