@@ -75,6 +75,12 @@ void cleanup(void)
 
 static WORD current_page = 100;
 
+/* Pages viewed before the current one, newest last */
+#define HISTORY_MAX 32
+static WORD history_back[HISTORY_MAX];
+static int  history_nback = 0;
+static BOOL history_none  = TRUE;   // No page shown yet: nothing to go back to
+
 /*=----------------------------- ShowSubPage() -------------------------------*
  * Shows sub-page 'idx' of the current page (an invalid index clears the      *
  * view) and updates the sub-page controls.                                   *
@@ -130,18 +136,71 @@ void ShowSubPage(int idx)
 }
 /*=*/
 
+/*=----------------------------- PushHistory() -------------------------------*
+ * Adds 'page' to the end of a history list; the oldest one goes if it is     *
+ * full.                                                                      *
+ *----------------------------------------------------------------------------*/
+static void PushHistory(WORD *list, int *n, WORD page)
+{
+   if (*n == HISTORY_MAX)
+   {
+      memmove(list, list + 1, (HISTORY_MAX - 1) * sizeof(WORD));
+      (*n)--;
+   }
+   list[(*n)++] = page;
+}
+/*=*/
+
+/*=----------------------------- ClearHistory() ------------------------------*
+ * Forgets the pages viewed so far, for example on a new provider.            *
+ *----------------------------------------------------------------------------*/
+static void ClearHistory(void)
+{
+   history_nback = 0;
+   history_none  = TRUE;
+}
+/*=*/
+
+static void ShowPage(WORD pos);
+
 /*=----------------------------- OpenPageLink() ------------------------------*
- *                                                                            *
+ * Opens page 'pos' and remembers the page shown before it, like a web        *
+ * browser.                                                                   *
  *----------------------------------------------------------------------------*/
 void OpenPageLink(WORD pos)
 {
-   char posstr[5];
-   char tmpgauge[64];
-
    if ((pos <100) || pos >899)
       pos = 100;
 
+   if (!history_none && pos != current_page)
+      PushHistory(history_back, &history_nback, current_page);
+
+   ShowPage(pos);
+}
+/*=*/
+
+/*=----------------------------- HistoryBack() -------------------------------*
+ * Goes back to the page viewed before (the back mouse button).               *
+ *----------------------------------------------------------------------------*/
+void HistoryBack(void)
+{
+   if (history_nback <= 0)
+      return;
+
+   ShowPage(history_back[--history_nback]);
+}
+/*=*/
+
+/*=----------------------------- ShowPage() ----------------------------------*
+ * Loads and shows page 'pos' (100-899), without touching the history.        *
+ *----------------------------------------------------------------------------*/
+static void ShowPage(WORD pos)
+{
+   char posstr[8];
+   char tmpgauge[64];
+
    current_page = pos;
+   history_none = FALSE;
 
    sprintf(posstr, "%d", pos);
    snprintf(tmpgauge, sizeof(tmpgauge), GetString(STR_OPENING_PAGE), pos);
@@ -370,6 +429,7 @@ static void SwitchProvider(const struct Provider *p)
 
    SaveLastProvider();
    UpdateWindowTitle();
+   ClearHistory();   // The old provider's pages are no use here
    OpenPageLink(100);
 }
 /*=*/

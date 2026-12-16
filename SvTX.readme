@@ -41,6 +41,8 @@ What's new (v1.1) :
    the gadget under the mouse.
  * The program's icon is shown when SvTX is iconified.
  * The arrow buttons use MUI's own arrow images.
+ * The back side button of the mouse goes back to the pages you have
+   viewed, like in a web browser.
  * Fixed: the previous page button was always disabled.
 
 
@@ -49,7 +51,6 @@ Requirements :
  * MorphOS 3.x or higher
  * An internet connection
  * GIF and PNG datatypes (included in MorphOS)
- * TrueColour / 24Bit graphics recommended
 
 
 Installation :

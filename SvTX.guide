@@ -79,7 +79,6 @@
  · MorphOS 3.x or higher
  · An internet connection
  · GIF and PNG datatypes (included in MorphOS)
- · TrueColour / 24Bit graphics recommended
 
 @ENDNODE
 
@@ -89,8 +88,8 @@
 
  @{b}@{u}Installation@{uu}@{ub}
 
- There is no installer. Just copy the SvTX drawer to wherever you want it,
- for example @{b}Work:Internet/@{ub}, and double-click the SvTX icon.
+ There is no installer. Just copy the SvTX drawer to wherever you want it
+ and double-click the SvTX icon.
 
  SvTX doesn't need any other files, libraries or assigns. To remove it,
  simply delete the drawer, and if you want, the two environment variables
@@ -169,6 +168,13 @@
 
    Most page numbers on a page (and on some services other things too) are
    links: click on them to go to that page.
+
+
+ @{b}· Back :@{ub}
+
+   Like in a web browser, the back side button of the mouse goes back to
+   the pages you have viewed. SvTX remembers the last 32 pages of the
+   service you are reading; switching to another service starts afresh.
 
 
  @{b}· Status bar :@{ub}
@@ -424,6 +430,8 @@
  * The program's icon is shown when SvTX is iconified.
  * Fixed: the previous page button was always disabled.
  * The arrow buttons use MUI's own arrow images.
+ * The back side button of the mouse goes back to the pages you have
+   viewed, like in a web browser.
 
 
  24-Nov-2026 - Update

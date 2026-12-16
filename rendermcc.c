@@ -10,6 +10,9 @@
 */
 
 #include "main.h"
+#include <devices/rawkeycodes.h>   // RAWKEY_NM_BUTTON_FOURTH: the mouse's back side button
+
+#define BACK_BOUNCE_MS  300        // Releases of the back button closer than this are one press
 
 /*=----------------------------- Render_New() --------------------------------*
  *                                                                            *
@@ -155,7 +158,7 @@ static ULONG Render_Setup(struct IClass *cl, Object *obj, Msg msg)
    if (!DoSuperMethodA(cl, obj, msg))
       return(FALSE);
 
-   MUI_RequestIDCMP(obj, IDCMP_MOUSEBUTTONS);
+   MUI_RequestIDCMP(obj, IDCMP_MOUSEBUTTONS | IDCMP_RAWKEY);
    return(TRUE);
 }
 /*=*/
@@ -166,7 +169,7 @@ static ULONG Render_Setup(struct IClass *cl, Object *obj, Msg msg)
  *----------------------------------------------------------------------------*/
 static ULONG Render_Cleanup(struct IClass *cl, Object *obj, Msg msg)
 {
-   MUI_RejectIDCMP(obj, IDCMP_MOUSEBUTTONS);
+   MUI_RejectIDCMP(obj, IDCMP_MOUSEBUTTONS | IDCMP_RAWKEY);
    return(DoSuperMethodA(cl, obj, (Msg)msg));
 }
 /*=*/
@@ -476,6 +479,28 @@ static ULONG Render_Input(struct IClass *cl, Object *obj, struct MUIP_HandleInpu
                      if ((pos = FindSubPageLink(mx, my)))
                         OpenPageLink(pos);
                   }
+               }
+            }
+         } break;
+
+         case IDCMP_RAWKEY:
+         {
+            // The mouse's back side button comes as a key; go back when it is released
+            if (msg->imsg->Code == (RAWKEY_NM_BUTTON_FOURTH | IECODE_UP_PREFIX))
+            {
+               static ULONG last_secs = 0, last_micros = 0;
+               ULONG secs = msg->imsg->Seconds, micros = msg->imsg->Micros;
+
+               // A button that bounces sends more than one release for one press:
+               // only the first within BACK_BOUNCE_MS counts (by when they happened,
+               // so also when they have waited while a page was loading)
+               if ((last_secs == 0 && last_micros == 0) ||
+                   secs > last_secs + 1 ||
+                   (secs - last_secs) * 1000000 + micros - last_micros >= BACK_BOUNCE_MS * 1000)
+               {
+                  last_secs   = secs;
+                  last_micros = micros;
+                  HistoryBack();
                }
             }
          } break;

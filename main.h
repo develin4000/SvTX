@@ -191,6 +191,7 @@ static char *cycle_providers[MAX_PROVIDERS + 1];
 
 // Prototypes...
 void OpenPageLink(WORD);
+void HistoryBack(void);
 void ShowSubPage(int);
 void SetGaugeStatus(const char *);
 
