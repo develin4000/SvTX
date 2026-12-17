@@ -2,10 +2,10 @@
 ->============================================<-
 ->= SvTX - (c) Copyright 2022, 2026 OnyxSoft =<-
 ->============================================<-
-->= Version  : 1.0                           =<-
+->= Version  : 1.1                           =<-
 ->= File     : provider_rtvslo.c             =<-
 ->= Author   : Stefan Blixth                 =<-
-->= Compiled : 2026-11-24                    =<-
+->= Compiled : 2026-12-17                    =<-
 ->============================================<-
 
 RTV SLO Teletekst (teletext.rtvslo.si). Sub-page n of a page is the HTML

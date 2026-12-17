@@ -2,10 +2,10 @@
 ->============================================<-
 ->= SvTX - (c) Copyright 2022, 2026 OnyxSoft =<-
 ->============================================<-
-->= Version  : 1.0                           =<-
+->= Version  : 1.1                           =<-
 ->= File     : provider_orf.c                =<-
 ->= Author   : Stefan Blixth                 =<-
-->= Compiled : 2026-11-24                    =<-
+->= Compiled : 2026-12-17                    =<-
 ->============================================<-
 
 ORF TELETEXT (teletext.orf.at), the channels ORF1, ORF2, ORF III and Sport+.

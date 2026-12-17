@@ -2,10 +2,10 @@
 ->============================================<-
 ->= SvTX - (c) Copyright 2022, 2026 OnyxSoft =<-
 ->============================================<-
-->= Version  : 1.0                           =<-
+->= Version  : 1.1                           =<-
 ->= File     : provider_svt.c                =<-
 ->= Author   : Stefan Blixth                 =<-
-->= Compiled : 2026-11-24                    =<-
+->= Compiled : 2026-12-17                    =<-
 ->============================================<-
 
 SVT Text (svt.se/text-tv). Every page is an HTML document with a JSON

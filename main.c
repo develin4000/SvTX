@@ -2,10 +2,10 @@
 ->============================================<-
 ->= SvTX - (c) Copyright 2022, 2026 OnyxSoft =<-
 ->============================================<-
-->= Version  : 1.0                           =<-
+->= Version  : 1.1                           =<-
 ->= File     : main.c                        =<-
 ->= Author   : Stefan Blixth                 =<-
-->= Compiled : 2026-11-24                    =<-
+->= Compiled : 2026-12-17                    =<-
 ->============================================<-
 
 gcc main.c rendermcc.c urlparser.c provider_svt.c provider_nos.c provider_yle.c provider_orf.c provider_hrt.c provider_rtvslo.c provider_dr.c provider_ard.c provider_hrtext.c provider_srg.c provider_ruv.c ttxdraw.c lang.c base64.c -o SvTX -noixemul

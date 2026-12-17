@@ -2,10 +2,10 @@
 ->============================================<-
 ->= SvTX - (c) Copyright 2022, 2026 OnyxSoft =<-
 ->============================================<-
-->= Version  : 1.0                           =<-
-->= File     : main.c                        =<-
+->= Version  : 1.1                           =<-
+->= File     : main.h                        =<-
 ->= Author   : Stefan Blixth                 =<-
-->= Compiled : 2026-11-24                    =<-
+->= Compiled : 2026-12-17                    =<-
 ->============================================<-
 */
 
@@ -89,10 +89,10 @@ static ULONG Name##_Dispatcher(void) { struct IClass *cl=(struct IClass*)REG_A0;
 #define COPYRIGHT "(c) " VYEARS " " AUTHOR ", " COMPANY
 
 #define VERSION   "1"
-#define REVISION  "0"
+#define REVISION  "1"
 
 #ifndef __AMIGADATE__
- #define __AMIGADATE__   "16.06.22"
+ #define __AMIGADATE__   "17.12.26"
 #endif
 
 #define DATE            __AMIGADATE__
